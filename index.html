@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>My Colouring Book</title>
+<meta name="claude:search" content="A colouring book app for young children, made for iPad touch screens. The child picks an animal outline (cat, lion, turtle, duck, fish, butterfly, owl, snail) or a blank page, then taps to fill areas with colour or draws with a finger using brushes and an eraser. It plays gentle nursery-rhyme melodies in the background. Bright green gallery with large picture cards and big round colour buttons; also called a kids drawing canvas or paint app.">
+<style>
+:root{--green:#6cc644;--green-d:#4a9e2a;--ink:#222;--card:#fff;--bar:#f4fbe9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;
+  font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;color:var(--ink);background:var(--green)}
+button{font:inherit;border:0;cursor:pointer;padding:0}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ GALLERY ============ -->
+<style>
+#home{position:fixed;inset:0;display:flex;flex-direction:column;background:
+  radial-gradient(circle at 12% 18%,#8fdc6a 0 60px,transparent 61px),
+  radial-gradient(circle at 88% 80%,#8fdc6a 0 90px,transparent 91px),var(--green)}
+#home h1{margin:14px 0 4px;text-align:center;font-size:clamp(24px,4.5vw,40px);color:#fff;text-shadow:0 3px 0 var(--green-d)}
+#grid{flex:1;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:grid;gap:18px;padding:14px 22px 30px;
+  grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-content:start}
+.card{background:var(--card);border:5px solid var(--ink);border-radius:22px;aspect-ratio:4/3;overflow:hidden;
+  box-shadow:0 6px 0 rgba(0,0,0,.22);transition:transform .12s}
+.card:active{transform:scale(.95)}
+.card canvas{width:100%;height:100%;display:block}
+</style>
+<section id="home">
+  <h1>🎨 My Colouring Book</h1>
+  <div id="grid"></div>
+</section>
+
+<!-- ============ PAINT SCREEN ============ -->
+<style>
+#paint{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--green)}
+#tools,#palette{display:flex;flex-wrap:wrap;gap:8px;padding:8px;justify-content:center;align-content:center;background:var(--bar)}
+#stageWrap{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}
+#stage{position:relative;background:#fff;border:5px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.22);touch-action:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#outline{pointer-events:none}
+.tb{width:56px;height:56px;border-radius:16px;background:#fff;border:3px solid var(--ink);font-size:28px;line-height:1;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.tb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.tb.on{background:#ffe45c;border-color:#e65100;box-shadow:0 0 0 4px #ff9800}
+.tb .dot{border-radius:50%;background:var(--ink)}
+.sw{width:50px;height:50px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.sw.on{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--ink);transform:scale(1.08)}
+@media (orientation:landscape){
+  #paint{flex-direction:row}
+  #tools{flex-direction:column}
+  #palette{width:136px}
+}
+</style>
+<section id="paint" class="hidden">
+  <div id="tools">
+    <button class="tb" id="bHome" aria-label="Back to pictures">🏠</button>
+    <button class="tb on" id="bFill" aria-label="Fill">🪣</button>
+    <button class="tb" id="bBrush" aria-label="Brush">🖌️</button>
+    <button class="tb" id="bErase" aria-label="Eraser">🧽</button>
+    <button class="tb" id="bSize" aria-label="Brush size"><span class="dot" id="sizeDot"></span></button>
+    <button class="tb" id="bUndo" aria-label="Undo">↩️</button>
+    <button class="tb" id="bClear" aria-label="Start again">🗑️</button>
+    <button class="tb" id="bSave" aria-label="Show finished picture">📷</button>
+    <button class="tb on" id="bMusic" aria-label="Music on or off">🎵</button>
+    <button class="tb" id="bNext" aria-label="Next song">⏭️</button>
+  </div>
+  <div id="stageWrap">
+    <div id="stage">
+      <canvas id="colour"></canvas>
+      <canvas id="outline"></canvas>
+    </div>
+  </div>
+  <div id="palette"></div>
+</section>
+
+<!-- ============ FINISHED PICTURE ============ -->
+<style>
+#show{position:fixed;inset:0;background:rgba(20,60,10,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;z-index:5}
+#show img{max-width:92%;max-height:72%;border:6px solid #fff;border-radius:18px;background:#fff;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#show p{color:#fff;font-size:20px;margin:0;text-align:center}
+</style>
+<section id="show" class="hidden">
+  <p>⭐ Well done! ⭐</p>
+  <img id="showImg" alt="Finished picture">
+  <p style="font-size:15px;opacity:.9">Press and hold the picture to save it to Photos</p>
+  <button class="tb" id="bClose" aria-label="Close">✅</button>
+</section>
+
+<script>
+'use strict';
+/* ---------- Pictures: drawn on an 800 x 600 grid ----------
+   e = ellipse (cx,cy,rx,ry)   p = closed shape   l = line only
+   d = black dot   g = white dot   s = scalloped circle (cx,cy,r,bumps,bump height)
+   cl = lines clipped inside a shape.   A trailing 'M' mirrors the shape left/right. */
+/*DRAWINGS*/
+const PICTURES = [
+ { name:'cat', shapes:[
+  ['p','M500 480 C640 500 670 380 600 330 C575 312 548 340 572 365 C600 395 575 430 500 420 Z'],
+  ['e',400,420,130,140],
+  ['e',400,450,70,85],
+  ['e',350,545,46,26,'M'],
+  ['p','M290 175 L298 55 L392 122 Z','M'],
+  ['p','M314 140 L317 92 L356 120 Z','M'],
+  ['e',400,220,130,110],
+  ['e',350,208,22,26,'M'],['d',352,211,12,'M'],['g',347,204,4,'M'],
+  ['p','M386 248 L414 248 L400 264 Z'],
+  ['l','M400 264 Q386 286 368 272','M'],
+  ['l','M325 255 L235 240 M325 270 L235 280','M'] ]},
+ { name:'lion', shapes:[
+  ['l','M520 470 C630 480 665 400 632 345'],
+  ['e',630,322,20,28],
+  ['e',400,460,135,100],
+  ['e',340,548,48,24,'M'],
+  ['s',400,240,140,14,42],
+  ['e',308,150,36,36,'M'],['e',308,150,16,16,'M'],
+  ['e',400,245,100,95],
+  ['e',362,226,17,20,'M'],['d',364,229,9,'M'],['g',360,224,3,'M'],
+  ['e',400,290,44,30],
+  ['p','M384 268 L416 268 L400 286 Z'],
+  ['l','M400 286 Q390 304 374 296','M'] ]},
+ { name:'turtle', shapes:[
+  ['p','M185 415 L120 445 L195 450 Z'],
+  ['e',270,455,46,32],['e',500,455,46,32],
+  ['e',560,395,75,36],
+  ['e',615,345,72,60],
+  ['e',640,322,14,16],['d',642,324,8],['g',640,320,3],
+  ['l','M640 368 Q662 378 678 360'],
+  ['p','M170 430 C170 230 570 230 570 430 Z'],
+  ['p','M330 320 L410 320 L440 360 L410 400 L330 400 L300 360 Z'],
+  ['cl',['p','M170 430 C170 230 570 230 570 430 Z'],'M330 320 L280 230 M410 320 L460 230 M440 360 L600 335 M300 360 L140 335 M330 400 L305 440 M410 400 L435 440'],
+  ['e',370,432,225,26] ]},
+ { name:'duck', shapes:[
+  ['p','M550 360 L650 280 L610 410 Z'],
+  ['e',420,400,170,92],
+  ['p','M222 262 Q150 268 148 290 Q170 312 226 302 Z'],
+  ['e',295,270,86,80],
+  ['e',268,250,17,20],['d',265,252,9],['g',262,248,3],
+  ['p','M380 392 Q450 328 545 382 Q505 452 425 442 Q390 430 380 392 Z'],
+  ['l','M430 400 Q470 380 510 395'],
+  ['p','M60 485 q40 -25 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 L700 565 L60 565 Z'],
+  ['e',130,150,40,40],
+  ['l','M130 95 L130 75 M130 205 L130 225 M75 150 L55 150 M185 150 L205 150 M91 111 L77 97 M169 111 L183 97 M91 189 L77 203 M169 189 L183 203'] ]},
+ { name:'fish', shapes:[
+  ['p','M555 300 L695 205 L662 300 L695 395 Z'],
+  ['p','M320 195 Q400 95 490 205 Z'],
+  ['p','M350 400 Q405 480 460 395 Z'],
+  ['e',380,300,200,115],
+  ['cl',['e',380,300,200,115],'M300 170 Q355 300 300 430 M400 170 Q450 300 400 430 M485 170 Q530 300 485 430'],
+  ['e',250,272,26,26],['d',247,275,13],['g',243,270,4],
+  ['l','M192 322 Q215 340 240 322'],
+  ['e',130,210,18,18],['e',95,145,12,12],['e',150,95,26,26] ]},
+ { name:'butterfly', shapes:[
+  ['p','M400 320 C320 335 190 365 220 465 C250 545 372 485 400 360 Z','M'],
+  ['p','M400 295 C335 115 125 85 138 240 C144 325 300 345 400 315 Z','M'],
+  ['e',250,215,44,44,'M'],['e',250,215,18,18,'M'],
+  ['e',290,425,30,30,'M'],
+  ['l','M392 180 Q372 120 340 108','M'],['e',335,104,10,10,'M'],
+  ['e',400,335,24,112],
+  ['l','M378 300 Q400 312 422 300 M377 350 Q400 362 423 350 M380 400 Q400 410 420 400'],
+  ['e',400,205,34,32],
+  ['d',388,200,5,'M'],
+  ['l','M388 215 Q400 227 412 215'] ]},
+ { name:'owl', shapes:[
+  ['p','M110 500 L690 500 Q710 520 690 540 L110 540 Q90 520 110 500 Z'],
+  ['p','M268 195 L255 90 L345 160 Z','M'],
+  ['e',400,330,160,190],
+  ['p','M246 300 C195 360 215 465 285 490 C298 425 285 350 246 300 Z','M'],
+  ['e',400,405,92,108],
+  ['l','M350 370 q25 25 50 0 q25 25 50 0 M330 425 q23 25 46 0 q24 25 48 0 q23 25 46 0'],
+  ['e',335,250,60,60,'M'],['d',340,253,25,'M'],['g',331,243,8,'M'],
+  ['p','M384 285 L416 285 L400 322 Z'],
+  ['e',355,512,32,16,'M'] ]},
+ { name:'snail', shapes:[
+  ['l','M612 295 L598 222 M640 295 L662 228'],
+  ['e',596,210,14,14],['e',666,216,14,14],
+  ['p','M140 482 C140 440 250 432 330 442 L560 442 C600 442 610 380 600 322 C595 280 652 280 656 322 C672 425 640 505 560 505 L185 505 C155 505 140 498 140 482 Z'],
+  ['d',626,335,6],
+  ['l','M610 365 Q628 380 644 362'],
+  ['e',370,335,170,160],['e',370,335,112,105],['e',370,335,55,52],
+  ['e',120,130,34,34],['e',165,120,44,40],['e',215,135,32,30] ]},
+ { name:'blank', shapes:[] }
+];
+/*END*/
+
+/* ---------- Drawing the outlines ---------- */
+const W = 1200, H = 900, TAU = Math.PI * 2;
+function pathOf(s){
+  const p = new Path2D();
+  switch (s[0]) {
+    case 'e': p.ellipse(s[1], s[2], s[3], s[4], 0, 0, TAU); return p;
+    case 'd': case 'g': p.arc(s[1], s[2], s[3], 0, TAU); return p;
+    case 's': {
+      const [, cx, cy, r, n, b] = s, a = TAU / n;
+      p.moveTo(cx + r, cy);
+      for (let i = 0; i < n; i++) {
+        const m = (i + .5) * a, e = (i + 1) * a;
+        p.quadraticCurveTo(cx + (r + b) * Math.cos(m), cy + (r + b) * Math.sin(m), cx + r * Math.cos(e), cy + r * Math.sin(e));
+      }
+      p.closePath(); return p;
+    }
+    default: return new Path2D(s[1]);
+  }
+}
+function drawPicture(ctx, pic, scale, lineW){
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.lineWidth = lineW; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = '#000';
+  for (const s of pic.shapes) {
+    const mirror = s[s.length - 1] === 'M';
+    for (let pass = 0; pass < (mirror ? 2 : 1); pass++) {
+      ctx.save();
+      if (pass) { ctx.translate(800, 0); ctx.scale(-1, 1); }
+      const t = s[0];
+      if (t === 'cl') { ctx.clip(pathOf(s[1])); ctx.stroke(new Path2D(s[2])); }
+      else if (t === 'l') ctx.stroke(pathOf(s));
+      else if (t === 'd') { ctx.fillStyle = '#000'; ctx.fill(pathOf(s)); }
+      else if (t === 'g') { ctx.fillStyle = '#fff'; ctx.fill(pathOf(s)); }
+      else { const p = pathOf(s); ctx.fillStyle = '#fff'; ctx.fill(p); ctx.stroke(p); }
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------- Elements and state ---------- */
+const $ = id => document.getElementById(id);
+const home = $('home'), paint = $('paint'), grid = $('grid'), stage = $('stage'), stageWrap = $('stageWrap');
+const cCan = $('colour'), oCan = $('outline');
+cCan.width = oCan.width = W; cCan.height = oCan.height = H;
+const cctx = cCan.getContext('2d', { willReadFrequently: true });
+const octx = oCan.getContext('2d');
+let mask = new Uint8Array(W * H);      // how dark the outline is at each pixel
+const saved = {};                      // colouring kept per picture while the page is open
+let current = -1, tool = 'fill', colour = '#e53935', sizeIdx = 1, undo = [];
+const SIZES = [12, 28, 56];
+const COLOURS = ['#e53935','#fb8c00','#fdd835','#9ccc65','#2e7d32','#26c6da','#1e88e5','#283593',
+                 '#8e24aa','#f06292','#795548','#ffcc99','#9e9e9e','#222222','#ffffff','#90caf9'];
+
+/* ---------- Gallery ---------- */
+PICTURES.forEach((pic, i) => {
+  const b = document.createElement('button');
+  b.className = 'card'; b.setAttribute('aria-label', pic.name);
+  const c = document.createElement('canvas'); c.width = 400; c.height = 300;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 300);
+  if (pic.shapes.length) drawPicture(x, pic, .5, 9);
+  else { x.font = '120px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('✏️', 200, 150); }
+  b.appendChild(c);
+  b.addEventListener('click', () => { startAudio(); openPicture(i); });
+  grid.appendChild(b);
+});
+
+function openPicture(i){
+  current = i; undo = [];
+  // build the outline layer: black lines on a see-through background
+  const t = document.createElement('canvas'); t.width = W; t.height = H;
+  const x = t.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  drawPicture(x, PICTURES[i], W / 800, 6);
+  const img = x.getImageData(0, 0, W, H), d = img.data;
+  for (let p = 0, q = 0; p < d.length; p += 4, q++) {
+    const a = 255 - ((d[p] + d[p + 1] + d[p + 2]) / 3 | 0);
+    d[p] = d[p + 1] = d[p + 2] = 0; d[p + 3] = a; mask[q] = a;
+  }
+  octx.clearRect(0, 0, W, H); octx.putImageData(img, 0, 0);
+  cctx.globalCompositeOperation = 'source-over';
+  if (saved[i]) cctx.drawImage(saved[i], 0, 0);
+  else { cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, W, H); }
+  setTool(PICTURES[i].shapes.length ? 'fill' : 'brush');
+  home.classList.add('hidden'); paint.classList.remove('hidden');
+  fitStage();
+}
+function keep(){
+  if (current < 0) return;
+  const c = saved[current] || document.createElement('canvas');
+  c.width = W; c.height = H; c.getContext('2d').drawImage(cCan, 0, 0);
+  saved[current] = c;
+}
+function fitStage(){
+  const r = stageWrap.getBoundingClientRect(), pw = r.width - 20, ph = r.height - 20;
+  const w = Math.max(100, Math.min(pw, ph * 4 / 3));
+  stage.style.width = w + 'px'; stage.style.height = (w * 3 / 4) + 'px';
+}
+addEventListener('resize', fitStage);
+addEventListener('orientationchange', () => setTimeout(fitStage, 250));
+
+/* ---------- Palette and tools ---------- */
+const palette = $('palette');
+COLOURS.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'sw' + (c === colour ? ' on' : ''); b.style.background = c; b.setAttribute('aria-label', 'colour');
+  b.addEventListener('click', () => {
+    colour = c;
+    palette.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s === b));
+    if (tool === 'erase') setTool('brush');
+    blip(660);
+  });
+  palette.appendChild(b);
+});
+function setTool(t){
+  tool = t;
+  $('bFill').classList.toggle('on', t === 'fill');
+  $('bBrush').classList.toggle('on', t === 'brush');
+  $('bErase').classList.toggle('on', t === 'erase');
+}
+function showSize(){ const s = [10, 20, 34][sizeIdx]; $('sizeDot').style.cssText = `width:${s}px;height:${s}px`; }
+showSize();
+$('bFill').onclick = () => { setTool('fill'); blip(520); };
+$('bBrush').onclick = () => { setTool('brush'); blip(520); };
+$('bErase').onclick = () => { setTool('erase'); blip(520); };
+$('bSize').onclick = () => { sizeIdx = (sizeIdx + 1) % 3; showSize(); if (tool === 'fill') setTool('brush'); blip(440 + sizeIdx * 110); };
+$('bHome').onclick = () => { keep(); paint.classList.add('hidden'); home.classList.remove('hidden'); };
+$('bUndo').onclick = () => { const u = undo.pop(); if (u) { cctx.putImageData(u, 0, 0); blip(330); } };
+$('bClear').onclick = () => { pushUndo(); cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, W, H); blip(260); };
+$('bSave').onclick = () => {
+  const t = document.createElement('canvas'); t.width = W; t.height = H;
+  const x = t.getContext('2d'); x.drawImage(cCan, 0, 0); x.drawImage(oCan, 0, 0);
+  $('showImg').src = t.toDataURL('image/png');
+  $('show').classList.remove('hidden'); fanfare();
+};
+$('bClose').onclick = () => $('show').classList.add('hidden');
+function pushUndo(){ undo.push(cctx.getImageData(0, 0, W, H)); if (undo.length > 8) undo.shift(); }
+
+/* ---------- Touch: fill or draw ---------- */
+let drawing = false, lastX = 0, lastY = 0, activeId = null;
+function pos(e){
+  const r = stage.getBoundingClientRect();
+  return [(e.clientX - r.left - stage.clientLeft) * W / stage.clientWidth, (e.clientY - r.top - stage.clientTop) * H / stage.clientHeight];
+}
+function stroke(x0, y0, x1, y1){
+  cctx.strokeStyle = tool === 'erase' ? '#fff' : colour;
+  cctx.lineWidth = SIZES[sizeIdx] * (tool === 'erase' ? 1.5 : 1);
+  cctx.lineCap = cctx.lineJoin = 'round';
+  cctx.beginPath(); cctx.moveTo(x0, y0); cctx.lineTo(x1, y1 + .01); cctx.stroke();
+}
+stage.addEventListener('pointerdown', e => {
+  e.preventDefault(); startAudio();
+  if (activeId !== null) return;
+  const [x, y] = pos(e);
+  if (tool === 'fill') { fillAt(x | 0, y | 0); return; }
+  activeId = e.pointerId; drawing = true;
+  try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  pushUndo(); lastX = x; lastY = y; stroke(x, y, x, y);
+});
+stage.addEventListener('pointermove', e => {
+  if (!drawing || e.pointerId !== activeId) return;
+  e.preventDefault();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (evs.length ? evs : [e])) { const [x, y] = pos(ev); stroke(lastX, lastY, x, y); lastX = x; lastY = y; }
+});
+const endStroke = e => { if (e.pointerId === activeId) { drawing = false; activeId = null; } };
+stage.addEventListener('pointerup', endStroke);
+stage.addEventListener('pointercancel', endStroke);
+// stop the page itself from scrolling or zooming under little fingers
+document.addEventListener('touchmove', e => { if (!e.target.closest('#grid')) e.preventDefault(); }, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('contextmenu', e => { if (e.target.id !== 'showImg') e.preventDefault(); });
+
+/* ---------- Bucket fill ---------- */
+const LINE = 100;                       // outline darkness that stops the paint
+function fillAt(x, y){
+  if (x < 0 || y < 0 || x >= W || y >= H) return;
+  let start = y * W + x;
+  if (mask[start] >= LINE) {            // tapped on a line: look for the nearest free spot
+    let found = -1;
+    for (let r = 2; r <= 12 && found < 0; r += 2)
+      for (const [dx, dy] of [[r,0],[-r,0],[0,r],[0,-r],[r,r],[-r,-r],[r,-r],[-r,r]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < W && ny < H && mask[ny * W + nx] < LINE) { found = ny * W + nx; break; }
+      }
+    if (found < 0) return;
+    start = found;
+  }
+  const n = parseInt(colour.slice(1), 16), fr = n >> 16, fg = (n >> 8) & 255, fb = n & 255;
+  const img = cctx.getImageData(0, 0, W, H), d = img.data;
+  const sr = d[start * 4], sg = d[start * 4 + 1], sb = d[start * 4 + 2];
+  if (Math.abs(sr - fr) + Math.abs(sg - fg) + Math.abs(sb - fb) < 12) return;
+  undo.push(cctx.getImageData(0, 0, W, H)); if (undo.length > 8) undo.shift();
+  const seen = new Uint8Array(W * H), stack = [start];
+  let edge = [];
+  const ok = i => !seen[i] && mask[i] < LINE &&
+    Math.abs(d[i * 4] - sr) + Math.abs(d[i * 4 + 1] - sg) + Math.abs(d[i * 4 + 2] - sb) < 70;
+  const put = i => { seen[i] = 1; const p = i * 4; d[p] = fr; d[p + 1] = fg; d[p + 2] = fb; d[p + 3] = 255; };
+  while (stack.length) {
+    const i = stack.pop();
+    if (!ok(i)) continue;
+    const row = (i / W | 0) * W;
+    let l = i, r = i;
+    while (l > row && ok(l - 1)) l--;
+    while (r < row + W - 1 && ok(r + 1)) r++;
+    for (let k = l; k <= r; k++) {
+      put(k);
+      if (k >= W && ok(k - W)) stack.push(k - W);
+      if (k < W * (H - 1) && ok(k + W)) stack.push(k + W);
+    }
+    edge.push(l, r);
+  }
+  // let the paint creep a few pixels under the black lines so no white halo is left
+  let front = [];
+  for (let i = 0; i < W * H; i++) if (seen[i]) {
+    const xx = i % W;
+    if ((xx > 0 && !seen[i - 1]) || (xx < W - 1 && !seen[i + 1]) || (i >= W && !seen[i - W]) || (i < W * (H - 1) && !seen[i + W])) front.push(i);
+  }
+  for (let pass = 0; pass < 4; pass++) {
+    const next = [];
+    for (const i of front) {
+      const xx = i % W;
+      const nb = [xx > 0 ? i - 1 : -1, xx < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < W * (H - 1) ? i + W : -1];
+      for (const j of nb) if (j >= 0 && !seen[j] && mask[j] > 20) { put(j); next.push(j); }
+    }
+    front = next;
+  }
+  cctx.putImageData(img, 0, 0);
+  pop();
+}
+
+/* ---------- Music: nursery tunes played by a little music box ---------- */
+const SONGS = [
+ { unit:.46, notes:'C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2' },
+ { unit:.42, notes:'E4 D4 C4 D4 E4 E4 E4:2 D4 D4 D4:2 E4 G4 G4:2 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4:4' },
+ { unit:.2,  notes:'C4:3 C4:3 C4:2 D4:1 E4:3 E4:2 D4:1 E4:2 F4:1 G4:6 C5 C5 C5 G4 G4 G4 E4 E4 E4 C4 C4 C4 G4:2 F4:1 E4:2 D4:1 C4:6' },
+ { unit:.44, notes:'C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 C4 G3 C4:2 C4 G3 C4:2' },
+ { unit:.4,  notes:'G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:3 D4 G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:4' }
+].map(s => ({ unit: s.unit, notes: s.notes.split(' ').map(t => { const [n, l] = t.split(':'); return [freq(n), l ? +l : 1]; }) }));
+function freq(n){
+  const semis = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 }[n[0]] + (+n.slice(-1) + 1) * 12;
+  return 440 * Math.pow(2, (semis - 69) / 12);
+}
+let ac = null, musicGain = null, musicOn = true, song = 0, noteIdx = 0, nextT = 0, timer = null;
+function startAudio(){
+  try {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ac = new AC(); musicGain = ac.createGain(); musicGain.gain.value = .5; musicGain.connect(ac.destination);
+    }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    if (musicOn && !timer) { nextT = ac.currentTime + .15; timer = setInterval(schedule, 100); }
+  } catch (_) {}
+}
+function tone(f, t, len, vol, type, dest){
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + .015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + len + .05);
+  return o;
+}
+function schedule(){
+  if (!ac || ac.state !== 'running') return;
+  if (nextT < ac.currentTime) nextT = ac.currentTime + .05;
+  while (nextT < ac.currentTime + .35) {
+    const s = SONGS[song];
+    if (noteIdx >= s.notes.length) { noteIdx = 0; song = (song + 1) % SONGS.length; nextT += 1.2; continue; }
+    const [f, beats] = s.notes[noteIdx++], dur = beats * s.unit, len = Math.max(.5, dur * 1.3);
+    tone(f * 2, nextT, len, .16, 'triangle', musicGain);
+    tone(f * 4, nextT, len * .6, .04, 'sine', musicGain);
+    if (beats >= 2) tone(f / 2 * 2, nextT, len, .06, 'sine', musicGain);
+    nextT += dur;
+  }
+}
+function stopMusic(){ clearInterval(timer); timer = null; }
+$('bMusic').onclick = () => {
+  musicOn = !musicOn;
+  $('bMusic').classList.toggle('on', musicOn); $('bMusic').textContent = musicOn ? '🎵' : '🔇';
+  if (musicOn) startAudio(); else stopMusic();
+};
+$('bNext').onclick = () => {
+  song = (song + 1) % SONGS.length; noteIdx = 0;
+  if (!musicOn) $('bMusic').onclick(); else { startAudio(); if (ac) nextT = ac.currentTime + .1; }
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopMusic(); else if (musicOn && ac) startAudio();
+});
+/* little sound effects */
+function blip(f){ try { startAudio(); if (ac) tone(f, ac.currentTime, .12, .12, 'sine', ac.destination); } catch (_) {} }
+function pop(){
+  try { if (!ac) return; const o = tone(380, ac.currentTime, .16, .2, 'sine', ac.destination);
+    o.frequency.exponentialRampToValueAtTime(900, ac.currentTime + .1); } catch (_) {}
+}
+function fanfare(){ try { if (!ac) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, ac.currentTime + i * .12, .4, .15, 'triangle', ac.destination)); } catch (_) {} }
+</script>
+</body>
+</html>
