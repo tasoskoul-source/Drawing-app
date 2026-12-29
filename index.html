@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>My Colouring Book</title>
-<meta name="claude:search" content="A colouring book app for young children, made for iPad touch screens. The child picks an animal outline (cat, lion, turtle, duck, fish, butterfly, owl, snail) or a blank page, then taps to fill areas with colour or draws with a finger using brushes and an eraser. It plays gentle nursery-rhyme melodies in the background. Bright green gallery with large picture cards and big round colour buttons; also called a kids drawing canvas or paint app.">
+<meta name="claude:search" content="A colouring book app for young children, made for iPad with finger or Apple Pencil. The child picks an outline (animals such as cat, lion and owl; vehicles such as car, bus, train, airplane, rocket and boat; a house, a flower) or a blank page, then taps to fill areas with colour or draws with brushes and an eraser. Grown-ups can add their own colouring pages from a photo or image. Gentle nursery-rhyme melodies play in the background. Bright green gallery with large picture cards; also called a kids drawing canvas or paint app.">
 <style>
 :root{--green:#6cc644;--green-d:#4a9e2a;--ink:#222;--card:#fff;--bar:#f4fbe9}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -26,10 +26,13 @@ button{font:inherit;border:0;cursor:pointer;padding:0}
 #home h1{margin:14px 0 4px;text-align:center;font-size:clamp(24px,4.5vw,40px);color:#fff;text-shadow:0 3px 0 var(--green-d)}
 #grid{flex:1;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:grid;gap:18px;padding:14px 22px 30px;
   grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-content:start}
-.card{background:var(--card);border:5px solid var(--ink);border-radius:22px;aspect-ratio:4/3;overflow:hidden;
+.card{position:relative;background:var(--card);border:5px solid var(--ink);border-radius:22px;aspect-ratio:4/3;overflow:hidden;
   box-shadow:0 6px 0 rgba(0,0,0,.22);transition:transform .12s}
 .card:active{transform:scale(.95)}
 .card canvas{width:100%;height:100%;display:block}
+.card.add{display:flex;align-items:center;justify-content:center;font-size:60px;border-style:dashed;cursor:pointer}
+.card.add input{position:absolute;width:1px;height:1px;opacity:0}
+.del{position:absolute;top:6px;right:6px;width:38px;height:38px;border-radius:50%;background:#fff;border:2px solid var(--ink);font-size:17px}
 </style>
 <section id="home">
   <h1>🎨 My Colouring Book</h1>
@@ -184,6 +187,83 @@ const PICTURES = [
   ['l','M610 365 Q628 380 644 362'],
   ['e',370,335,170,160],['e',370,335,112,105],['e',370,335,55,52],
   ['e',120,130,34,34],['e',165,120,44,40],['e',215,135,32,30] ]},
+ { name:'car', shapes:[
+  ['e',590,105,45,30],['e',640,90,52,38],['e',695,110,40,28],
+  ['l','M50 525 L750 525'],
+  ['p','M110 400 Q110 340 170 335 L250 330 Q300 230 380 225 L500 225 Q570 230 620 330 L670 340 Q710 350 710 400 L710 440 Q710 460 690 460 L130 460 Q110 460 110 440 Z'],
+  ['p','M285 330 Q320 255 385 252 L420 252 L420 330 Z'],
+  ['p','M445 252 L500 252 Q545 258 580 330 L445 330 Z'],
+  ['l','M432 335 L432 455 M455 365 L490 365'],
+  ['e',692,382,13,20],['e',126,385,10,18],
+  ['e',240,460,62,62],['e',240,460,28,28],['e',570,460,62,62],['e',570,460,28,28] ]},
+ { name:'bus', shapes:[
+  ['l','M40 508 L760 508'],
+  ['p','M90 200 Q90 165 125 165 L675 165 Q710 165 710 200 L710 450 L90 450 Z'],
+  ['l','M90 350 L615 350'],
+  ['p','M120 205 L225 205 L225 310 L120 310 Z'],['p','M245 205 L350 205 L350 310 L245 310 Z'],
+  ['p','M370 205 L475 205 L475 310 L370 310 Z'],['p','M495 205 L600 205 L600 310 L495 310 Z'],
+  ['p','M620 205 L690 205 L690 450 L620 450 Z'],['l','M655 205 L655 450'],
+  ['e',106,400,10,16],
+  ['e',220,452,56,56],['e',220,452,24,24],['e',540,452,56,56],['e',540,452,24,24] ]},
+ { name:'train', shapes:[
+  ['e',590,105,30,26],['e',645,65,38,32],['e',712,35,28,24],
+  ['l','M40 545 L760 545'],
+  ['p','M520 275 L532 195 L500 160 L620 160 L588 195 L600 275 Z'],
+  ['p','M395 275 Q395 215 437 215 Q480 215 480 275 Z'],
+  ['p','M325 270 L600 270 Q640 270 640 310 L640 430 L325 430 Z'],
+  ['p','M130 175 L330 175 L330 430 L130 430 Z'],
+  ['p','M105 140 L355 140 L355 182 L105 182 Z'],
+  ['p','M175 218 L285 218 L285 312 L175 312 Z'],
+  ['p','M655 395 L725 470 L655 470 Z'],
+  ['p','M110 430 L662 430 L662 470 L110 470 Z'],
+  ['e',215,482,62,62],['e',215,482,22,22],['e',395,498,46,46],['e',395,498,16,16],['e',545,498,46,46],['e',545,498,16,16] ]},
+ { name:'airplane', shapes:[
+  ['e',150,105,45,30],['e',200,88,52,38],['e',257,108,40,28],
+  ['e',560,490,45,30],['e',612,474,52,38],['e',668,494,40,28],
+  ['p','M150 290 L108 165 L190 165 L265 280 Z'],
+  ['p','M120 302 Q120 260 200 255 L560 255 Q680 265 702 310 Q680 350 560 350 L200 350 Q120 346 120 302 Z'],
+  ['p','M592 270 Q642 276 664 302 L592 302 Z'],
+  ['e',255,295,18,18],['e',325,295,18,18],['e',395,295,18,18],['e',465,295,18,18],['e',535,295,18,18],
+  ['p','M345 325 L250 475 L335 475 L490 325 Z'],
+  ['p','M140 300 L85 345 L155 348 L215 308 Z'] ]},
+ { name:'rocket', shapes:[
+  ['st',160,140,34],['st',640,190,40],['st',625,430,26],['st',170,370,28],['e',660,75,10,10],['e',120,250,8,8],
+  ['p','M345 465 Q400 610 455 465 Z'],['p','M374 465 Q400 545 426 465 Z'],
+  ['p','M335 350 L245 490 L335 455 Z','M'],
+  ['p','M400 55 C480 140 490 300 470 470 L330 470 C310 300 320 140 400 55 Z'],
+  ['cl',['p','M400 55 C480 140 490 300 470 470 L330 470 C310 300 320 140 400 55 Z'],'M300 175 L500 175 M300 400 L500 400'],
+  ['e',400,280,50,50],['e',400,280,30,30] ]},
+ { name:'boat', shapes:[
+  ['e',130,150,40,40],
+  ['l','M130 95 L130 75 M130 205 L130 225 M75 150 L55 150 M185 150 L205 150 M91 111 L77 97 M169 111 L183 97 M91 189 L77 203 M169 189 L183 203'],
+  ['p','M400 112 L400 78 L455 95 Z'],
+  ['l','M400 80 L400 400'],
+  ['p','M416 125 L416 372 L615 372 Z'],
+  ['p','M384 165 L384 372 L228 372 Z'],
+  ['p','M150 400 L650 400 L580 492 L220 492 Z'],
+  ['e',300,436,17,17],['e',400,436,17,17],['e',500,436,17,17],
+  ['p','M60 485 q40 -25 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 L700 565 L60 565 Z'] ]},
+ { name:'house', shapes:[
+  ['e',110,110,42,42],
+  ['l','M40 500 L760 500'],
+  ['p','M490 145 L542 145 L542 260 L490 260 Z'],
+  ['p','M220 280 L580 280 L580 500 L220 500 Z'],
+  ['p','M175 292 L400 115 L625 292 Z'],
+  ['e',400,222,27,27],
+  ['p','M365 385 Q365 350 400 350 Q435 350 435 385 L435 500 L365 500 Z'],['d',422,435,5],
+  ['p','M255 320 L335 320 L335 400 L255 400 Z','M'],
+  ['l','M295 320 L295 400 M255 360 L335 360','M'],
+  ['p','M690 400 L718 400 L718 500 L690 500 Z'],
+  ['s',704,335,52,9,20] ]},
+ { name:'flower', shapes:[
+  ['l','M120 560 L680 560'],
+  ['p','M390 330 L410 330 L412 560 L388 560 Z'],
+  ['p','M400 480 Q300 400 245 445 Q300 520 400 480 Z','M'],
+  ['s',400,215,85,8,80],
+  ['e',400,215,62,62],
+  ['d',380,205,6,'M'],
+  ['l','M376 232 Q400 255 424 232'],
+  ['e',620,140,30,22],['e',655,128,34,26],['e',690,142,26,20] ]},
  { name:'blank', shapes:[] }
 ];
 /*END*/
@@ -195,6 +275,13 @@ function pathOf(s){
   switch (s[0]) {
     case 'e': p.ellipse(s[1], s[2], s[3], s[4], 0, 0, TAU); return p;
     case 'd': case 'g': p.arc(s[1], s[2], s[3], 0, TAU); return p;
+    case 'st': {
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s[3] * .45 : s[3];
+        p[i ? 'lineTo' : 'moveTo'](s[1] + r * Math.cos(a), s[2] + r * Math.sin(a));
+      }
+      p.closePath(); return p;
+    }
     case 's': {
       const [, cx, cy, r, n, b] = s, a = TAU / n;
       p.moveTo(cx + r, cy);
@@ -236,51 +323,115 @@ cCan.width = oCan.width = W; cCan.height = oCan.height = H;
 const cctx = cCan.getContext('2d', { willReadFrequently: true });
 const octx = oCan.getContext('2d');
 let mask = new Uint8Array(W * H);      // how dark the outline is at each pixel
-const saved = {};                      // colouring kept per picture while the page is open
-let current = -1, tool = 'fill', colour = '#e53935', sizeIdx = 1, undo = [];
+const saved = new Map();               // colouring kept per picture while the page is open
+let current = null, tool = 'fill', colour = '#e53935', sizeIdx = 1, undo = [];
 const SIZES = [12, 28, 56];
 const COLOURS = ['#e53935','#fb8c00','#fdd835','#9ccc65','#2e7d32','#26c6da','#1e88e5','#283593',
                  '#8e24aa','#f06292','#795548','#ffcc99','#9e9e9e','#222222','#ffffff','#90caf9'];
 
+/* ---------- Taps that work the same for fingers, Apple Pencil and mouse ---------- */
+function tap(el, fn){
+  let sx = 0, sy = 0, down = false, last = 0;
+  el.addEventListener('pointerdown', e => { down = true; sx = e.clientX; sy = e.clientY; });
+  el.addEventListener('pointercancel', () => { down = false; });
+  el.addEventListener('pointerup', e => {
+    if (!down) return; down = false;
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 30) return;
+    last = Date.now(); fn(e);
+  });
+  el.addEventListener('click', e => { if (Date.now() - last > 700) fn(e); });
+}
+
 /* ---------- Gallery ---------- */
-PICTURES.forEach((pic, i) => {
-  const b = document.createElement('button');
-  b.className = 'card'; b.setAttribute('aria-label', pic.name);
+const KEY = 'colouring.custom.v1';
+let custom = [];                       // pictures added from Photos / Files
+function thumb(pic){
   const c = document.createElement('canvas'); c.width = 400; c.height = 300;
   const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 300);
-  if (pic.shapes.length) drawPicture(x, pic, .5, 9);
+  if (pic.img) x.drawImage(pic.img, 0, 0, 400, 300);
+  else if (pic.shapes.length) drawPicture(x, pic, .5, 9);
   else { x.font = '120px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('✏️', 200, 150); }
-  b.appendChild(c);
-  b.addEventListener('click', () => { startAudio(); openPicture(i); });
-  grid.appendChild(b);
-});
+  return c;
+}
+function renderGallery(){
+  grid.textContent = '';
+  for (const pic of [...PICTURES, ...custom]) {
+    const b = document.createElement('div');
+    b.className = 'card'; b.setAttribute('role', 'button'); b.setAttribute('aria-label', pic.name || 'my picture');
+    b.appendChild(thumb(pic));
+    tap(b, e => { if (e.target.closest('.del')) return; startAudio(); openPicture(pic); });
+    if (pic.custom) {
+      const d = document.createElement('button');
+      d.className = 'del'; d.textContent = '✕'; d.setAttribute('aria-label', 'Remove picture (tap twice)');
+      tap(d, () => {
+        if (d.dataset.sure) { custom = custom.filter(p => p !== pic); saved.delete(pic); persist(); renderGallery(); }
+        else { d.dataset.sure = 1; d.textContent = '🗑️'; setTimeout(() => { delete d.dataset.sure; d.textContent = '✕'; }, 2500); }
+      });
+      b.appendChild(d);
+    }
+    grid.appendChild(b);
+  }
+  const add = document.createElement('label');
+  add.className = 'card add'; add.setAttribute('aria-label', 'Add your own picture');
+  add.innerHTML = '➕<input type="file" accept="image/*">';
+  add.querySelector('input').addEventListener('change', e => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = ''; });
+  grid.appendChild(add);
+}
+function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify(custom.map(p => p.src))); } catch (_) { /* stays for this visit only */ }
+}
+function importFile(file){
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = 1000; c.height = 750;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 1000, 750);
+    const k = Math.min(1000 / im.width, 750 / im.height), w = im.width * k, hh = im.height * k;
+    x.drawImage(im, (1000 - w) / 2, (750 - hh) / 2, w, hh);
+    URL.revokeObjectURL(url);
+    const pic = { name: 'my picture', custom: true, shapes: [], img: c, src: c.toDataURL('image/jpeg', .8) };
+    custom.push(pic); persist(); renderGallery(); startAudio(); openPicture(pic);
+  };
+  im.onerror = () => URL.revokeObjectURL(url);
+  im.src = url;
+}
+try {
+  for (const src of JSON.parse(localStorage.getItem(KEY) || '[]')) {
+    const img = new Image(), pic = { name: 'my picture', custom: true, shapes: [], img: null, src };
+    img.onload = () => { pic.img = img; renderGallery(); };
+    img.src = src; custom.push(pic);
+  }
+} catch (_) {}
+renderGallery();
 
-function openPicture(i){
-  current = i; undo = [];
+function openPicture(pic){
+  current = pic; undo = [];
   // build the outline layer: black lines on a see-through background
   const t = document.createElement('canvas'); t.width = W; t.height = H;
   const x = t.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-  drawPicture(x, PICTURES[i], W / 800, 6);
+  if (pic.img) x.drawImage(pic.img, 0, 0, W, H); else drawPicture(x, pic, W / 800, 6);
   const img = x.getImageData(0, 0, W, H), d = img.data;
   for (let p = 0, q = 0; p < d.length; p += 4, q++) {
-    const a = 255 - ((d[p] + d[p + 1] + d[p + 2]) / 3 | 0);
+    let lum = (d[p] + d[p + 1] + d[p + 2]) / 3 | 0;
+    if (pic.img) lum = lum > 175 ? 255 : lum < 80 ? 0 : ((lum - 80) * 255 / 95 | 0);   // clean up photos and scans
+    const a = 255 - lum;
     d[p] = d[p + 1] = d[p + 2] = 0; d[p + 3] = a; mask[q] = a;
   }
   octx.clearRect(0, 0, W, H); octx.putImageData(img, 0, 0);
   cctx.globalCompositeOperation = 'source-over';
-  if (saved[i]) cctx.drawImage(saved[i], 0, 0);
+  if (saved.has(pic)) cctx.drawImage(saved.get(pic), 0, 0);
   else { cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, W, H); }
-  setTool(PICTURES[i].shapes.length ? 'fill' : 'brush');
+  setTool(pic.img || pic.shapes.length ? 'fill' : 'brush');
   home.classList.add('hidden'); paint.classList.remove('hidden');
   fitStage();
 }
 function keep(){
-  if (current < 0) return;
-  const c = saved[current] || document.createElement('canvas');
+  if (!current) return;
+  const c = saved.get(current) || document.createElement('canvas');
   c.width = W; c.height = H; c.getContext('2d').drawImage(cCan, 0, 0);
-  saved[current] = c;
+  saved.set(current, c);
 }
 function fitStage(){
   const r = stageWrap.getBoundingClientRect(), pw = r.width - 20, ph = r.height - 20;
@@ -295,7 +446,7 @@ const palette = $('palette');
 COLOURS.forEach(c => {
   const b = document.createElement('button');
   b.className = 'sw' + (c === colour ? ' on' : ''); b.style.background = c; b.setAttribute('aria-label', 'colour');
-  b.addEventListener('click', () => {
+  tap(b, () => {
     colour = c;
     palette.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s === b));
     if (tool === 'erase') setTool('brush');
@@ -311,24 +462,24 @@ function setTool(t){
 }
 function showSize(){ const s = [10, 20, 34][sizeIdx]; $('sizeDot').style.cssText = `width:${s}px;height:${s}px`; }
 showSize();
-$('bFill').onclick = () => { setTool('fill'); blip(520); };
-$('bBrush').onclick = () => { setTool('brush'); blip(520); };
-$('bErase').onclick = () => { setTool('erase'); blip(520); };
-$('bSize').onclick = () => { sizeIdx = (sizeIdx + 1) % 3; showSize(); if (tool === 'fill') setTool('brush'); blip(440 + sizeIdx * 110); };
-$('bHome').onclick = () => { keep(); paint.classList.add('hidden'); home.classList.remove('hidden'); };
-$('bUndo').onclick = () => { const u = undo.pop(); if (u) { cctx.putImageData(u, 0, 0); blip(330); } };
-$('bClear').onclick = () => { pushUndo(); cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, W, H); blip(260); };
-$('bSave').onclick = () => {
+tap($('bFill'), () => { setTool('fill'); blip(520); });
+tap($('bBrush'), () => { setTool('brush'); blip(520); });
+tap($('bErase'), () => { setTool('erase'); blip(520); });
+tap($('bSize'), () => { sizeIdx = (sizeIdx + 1) % 3; showSize(); if (tool === 'fill') setTool('brush'); blip(440 + sizeIdx * 110); });
+tap($('bHome'), () => { keep(); paint.classList.add('hidden'); home.classList.remove('hidden'); });
+tap($('bUndo'), () => { const u = undo.pop(); if (u) { cctx.putImageData(u, 0, 0); blip(330); } });
+tap($('bClear'), () => { pushUndo(); cctx.fillStyle = '#fff'; cctx.fillRect(0, 0, W, H); blip(260); });
+tap($('bSave'), () => {
   const t = document.createElement('canvas'); t.width = W; t.height = H;
   const x = t.getContext('2d'); x.drawImage(cCan, 0, 0); x.drawImage(oCan, 0, 0);
   $('showImg').src = t.toDataURL('image/png');
   $('show').classList.remove('hidden'); fanfare();
-};
-$('bClose').onclick = () => $('show').classList.add('hidden');
+});
+tap($('bClose'), () => $('show').classList.add('hidden'));
 function pushUndo(){ undo.push(cctx.getImageData(0, 0, W, H)); if (undo.length > 8) undo.shift(); }
 
 /* ---------- Touch: fill or draw ---------- */
-let drawing = false, lastX = 0, lastY = 0, activeId = null;
+let drawing = false, lastX = 0, lastY = 0, activeId = null, activeType = '';
 function pos(e){
   const r = stage.getBoundingClientRect();
   return [(e.clientX - r.left - stage.clientLeft) * W / stage.clientWidth, (e.clientY - r.top - stage.clientTop) * H / stage.clientHeight];
@@ -341,10 +492,14 @@ function stroke(x0, y0, x1, y1){
 }
 stage.addEventListener('pointerdown', e => {
   e.preventDefault(); startAudio();
-  if (activeId !== null) return;
+  if (activeId !== null) {
+    // a resting palm started a stroke and now the Pencil touches down: the Pencil wins
+    if (e.pointerType === 'pen' && activeType !== 'pen') { const u = undo.pop(); if (u) cctx.putImageData(u, 0, 0); drawing = false; activeId = null; }
+    else return;
+  }
   const [x, y] = pos(e);
   if (tool === 'fill') { fillAt(x | 0, y | 0); return; }
-  activeId = e.pointerId; drawing = true;
+  activeId = e.pointerId; activeType = e.pointerType; drawing = true;
   try { stage.setPointerCapture(e.pointerId); } catch (_) {}
   pushUndo(); lastX = x; lastY = y; stroke(x, y, x, y);
 });
@@ -358,7 +513,6 @@ const endStroke = e => { if (e.pointerId === activeId) { drawing = false; active
 stage.addEventListener('pointerup', endStroke);
 stage.addEventListener('pointercancel', endStroke);
 // stop the page itself from scrolling or zooming under little fingers
-document.addEventListener('touchmove', e => { if (!e.target.closest('#grid')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 document.addEventListener('contextmenu', e => { if (e.target.id !== 'showImg') e.preventDefault(); });
@@ -384,8 +538,7 @@ function fillAt(x, y){
   if (Math.abs(sr - fr) + Math.abs(sg - fg) + Math.abs(sb - fb) < 12) return;
   undo.push(cctx.getImageData(0, 0, W, H)); if (undo.length > 8) undo.shift();
   const seen = new Uint8Array(W * H), stack = [start];
-  let edge = [];
-  const ok = i => !seen[i] && mask[i] < LINE &&
+    const ok = i => !seen[i] && mask[i] < LINE &&
     Math.abs(d[i * 4] - sr) + Math.abs(d[i * 4 + 1] - sg) + Math.abs(d[i * 4 + 2] - sb) < 70;
   const put = i => { seen[i] = 1; const p = i * 4; d[p] = fr; d[p + 1] = fg; d[p + 2] = fb; d[p + 3] = 255; };
   while (stack.length) {
@@ -400,7 +553,6 @@ function fillAt(x, y){
       if (k >= W && ok(k - W)) stack.push(k - W);
       if (k < W * (H - 1) && ok(k + W)) stack.push(k + W);
     }
-    edge.push(l, r);
   }
   // let the paint creep a few pixels under the black lines so no white halo is left
   let front = [];
@@ -467,15 +619,16 @@ function schedule(){
   }
 }
 function stopMusic(){ clearInterval(timer); timer = null; }
-$('bMusic').onclick = () => {
+function toggleMusic(){
   musicOn = !musicOn;
   $('bMusic').classList.toggle('on', musicOn); $('bMusic').textContent = musicOn ? '🎵' : '🔇';
   if (musicOn) startAudio(); else stopMusic();
-};
-$('bNext').onclick = () => {
+}
+tap($('bMusic'), toggleMusic);
+tap($('bNext'), () => {
   song = (song + 1) % SONGS.length; noteIdx = 0;
-  if (!musicOn) $('bMusic').onclick(); else { startAudio(); if (ac) nextT = ac.currentTime + .1; }
-};
+  if (!musicOn) toggleMusic(); else { startAudio(); if (ac) nextT = ac.currentTime + .1; }
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopMusic(); else if (musicOn && ac) startAudio();
 });
